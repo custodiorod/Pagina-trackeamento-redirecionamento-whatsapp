@@ -1,0 +1,24 @@
+{
+  "name": "tracking-whatsapp-webhook",
+  "version": "1.0.0",
+  "description": "Servidor de webhook para rastreamento de página de WhatsApp",
+  "main": "server-webhook.js",
+  "scripts": {
+    "start": "node server-webhook.js",
+    "dev": "nodemon server-webhook.js"
+  },
+  "keywords": [
+    "webhook",
+    "tracking",
+    "whatsapp"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}

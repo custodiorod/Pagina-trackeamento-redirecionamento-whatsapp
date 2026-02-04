@@ -1,0 +1,7 @@
+node_modules/
+tracking-data.json
+.claude/
+*.log
+.env
+.DS_Store
+nul

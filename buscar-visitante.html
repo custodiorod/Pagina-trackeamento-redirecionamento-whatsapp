@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔍 Buscar Visitante - Rastreamento</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+
+        .search-box {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        input {
+            flex: 1;
+            padding: 15px;
+            font-size: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+        }
+
+        input::placeholder {
+            color: #a0a0b0;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 16px;
+            background: linear-gradient(135deg, #25D366, #128C7E);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(37, 211, 102, 0.4);
+        }
+
+        .result {
+            display: none;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 25px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .result h2 {
+            color: #25D366;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .result-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+
+        .result-section h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .data-label {
+            font-weight: 600;
+            color: #a0a0b0;
+        }
+
+        .data-value {
+            color: #fff;
+            text-align: right;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #25D366;
+            display: none;
+        }
+
+        .error {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .copy-btn {
+            background: #667eea;
+            border: none;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #25D366;
+        }
+
+        .stat-label {
+            color: #a0a0b0;
+            margin-top: 5px;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .badge-desktop { background: #3b82f6; }
+        .badge-mobile { background: #10b981; }
+        .badge-tablet { background: #f59e0b; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Buscar Visitante</h1>
+
+        <div class="search-box">
+            <div class="input-group">
+                <input
+                    type="text"
+                    id="searchCode"
+                    placeholder="Cole o código da mensagem aqui (ex: visitor_123...)"
+                >
+                <button onclick="buscar()">🔍 Buscar</button>
+            </div>
+            <p style="color: #a0a0b0; font-size: 0.9em;">
+                💡 Dica: O código está na mensagem do WhatsApp após "Código:"
+            </p>
+        </div>
+
+        <div class="loading" id="loading">
+            ⏳ Buscando...
+        </div>
+
+        <div class="result" id="result"></div>
+    </div>
+
+    <script>
+        async function buscar() {
+            const codigo = document.getElementById('searchCode').value.trim();
+
+            if (!codigo) {
+                alert('Por favor, cole o código da mensagem');
+                return;
+            }
+
+            // Mostrar loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('result').style.display = 'none';
+
+            try {
+                // Carregar dados
+                const response = await fetch('http://localhost:3000/api/data');
+                const data = await response.json();
+
+                // Buscar pelo código
+                const visitante = data.filter(item =>
+                    item.visitor_id === codigo ||
+                    item.fingerprint === codigo
+                );
+
+                // Esconder loading
+                document.getElementById('loading').style.display = 'none';
+
+                if (visitante.length > 0) {
+                    mostrarResultado(visitante);
+                } else {
+                    mostrarErro('Visitante não encontrado. Verifique o código.');
+                }
+            } catch (error) {
+                document.getElementById('loading').style.display = 'none';
+                mostrarErro('Erro ao buscar: ' + error.message);
+            }
+        }
+
+        function mostrarResultado(visitante) {
+            const result = document.getElementById('result');
+
+            // Pegar o primeiro registro que tem os dados completos
+            const dados = visitante.find(v => v.event_type === 'page_visit') || visitante[0];
+
+            // Badge do tipo de dispositivo
+            const deviceType = dados.browser_info?.device_type || 'unknown';
+            const badgeClass = deviceType.toLowerCase();
+
+            let html = `
+                <h2>✅ Visitante Encontrado!</h2>
+                <p style="margin-bottom: 20px; color: #a0a0b0;">
+                    <strong>Data/Hora:</strong> ${new Date(dados.timestamp).toLocaleString('pt-BR')}
+                </p>
+
+                <div class="result-section">
+                    <h3>🆔 Identificação</h3>
+                    <div class="data-row">
+                        <span class="data-label">Visitor ID:</span>
+                        <span class="data-value">
+                            <code>${dados.visitor_id}</code>
+                            <button class="copy-btn" onclick="copiar('${dados.visitor_id}')">Copiar</button>
+                        </span>
+                    </div>
+                    <div class="data-row">
+                        <span class="data-label">Fingerprint:</span>
+                        <span class="data-value">${dados.fingerprint || 'N/A'}</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="data-label">Primeira Visita:</span>
+                        <span class="data-value">${new Date(dados.first_visit).toLocaleString('pt-BR')}</span>
+                    </div>
+                </div>
+
+                <div class="result-section">
+                    <h3>📍 Localização</h3>
+                    ${dados.location ? `
+                        <div class="data-row">
+                            <span class="data-label">Cidade:</span>
+                            <span class="data-value">${dados.location.city || 'N/A'}</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">Estado:</span>
+                            <span class="data-value">${dados.location.region || 'N/A'}</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">País:</span>
+                            <span class="data-value">${dados.location.country || 'N/A'}</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">Coordenadas:</span>
+                            <span class="data-value">${dados.location.latitude ? `${dados.location.latitude.toFixed(4)}, ${dados.location.longitude.toFixed(4)}` : 'N/A'}</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">CEP:</span>
+                            <span class="data-value">${dados.location.postal || 'N/A'}</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">Fuso Horário:</span>
+                            <span class="data-value">${dados.location.timezone || 'N/A'}</span>
+                        </div>
+                    ` : '<p>Localização não disponível</p>'}
+                </div>
+
+                <div class="result-section">
+                    <h3>🌐 Conexão</h3>
+                    <div class="data-row">
+                        <span class="data-label">IP:</span>
+                        <span class="data-value">${dados.ip || 'N/A'}</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="data-label">Provedor (ISP):</span>
+                        <span class="data-value">${dados.connection?.isp || 'N/A'}</span>
+                    </div>
+                    <div class="data-row">
+                        <span class="data-label">ASN:</span>
+                        <span class="data-value">${dados.connection?.asn || 'N/A'}</span>
+                    </div>
+                </div>
+
+                <div class="result-section">
+                    <h3>💻 Dispositivo & Navegador</h3>
+                    ${dados.browser_info ? `
+                        <div class="data-row">
+                            <span class="data-label">Navegador:</span>
+                            <span class="data-value">${dados.browser_info.browser} ${dados.browser_info.browser_version}</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">Sistema:</span>
+                            <span class="data-value">${dados.browser_info.os}</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">Tipo:</span>
+                            <span class="data-value">${dados.browser_info.device_type} <span class="badge badge-${badgeClass}">${deviceType}</span></span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">Resolução:</span>
+                            <span class="data-value">${dados.browser_info.screen_resolution}</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">Profundidade de Cor:</span>
+                            <span class="data-value">${dados.browser_info.color_depth} bits</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">CPU Cores:</span>
+                            <span class="data-value">${dados.browser_info.hardware}</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">Memória:</span>
+                            <span class="data-value">${dados.browser_info.device_memory} GB</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">Conexão:</span>
+                            <span class="data-value">${dados.browser_info.connection?.type || 'N/A'} (${dados.browser_info.connection?.downlink || 'N/A'} Mbps)</span>
+                        </div>
+                    ` : '<p>Informações do navegador não disponíveis</p>'}
+                </div>
+
+                <div class="result-section">
+                    <h3>📊 Campanha de Marketing</h3>
+                    ${dados.utm ? `
+                        <div class="data-row">
+                            <span class="data-label">UTM Source:</span>
+                            <span class="data-value">${dados.utm.utm_source || 'Direto'}</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">UTM Medium:</span>
+                            <span class="data-value">${dados.utm.utm_medium || 'N/A'}</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">UTM Campaign:</span>
+                            <span class="data-value">${dados.utm.utm_campaign || 'N/A'}</span>
+                        </div>
+                    ` : '<p>Sem dados de campanha</p>'}
+                </div>
+
+                <div class="result-section">
+                    <h3>📈 Eventos Registrados (${visitante.length})</h3>
+                    <div style="max-height: 200px; overflow-y: auto;">
+                        ${visitante.map(e => `
+                            <div style="padding: 8px; border-bottom: 1px solid rgba(255,255,255,0.1);">
+                                <strong>${e.event_type}</strong> - ${new Date(e.timestamp).toLocaleString('pt-BR')}
+                                ${e.timeOnPageFormatted ? `<br><small>Tempo: ${e.timeOnPageFormatted}</small>` : ''}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            result.innerHTML = html;
+            result.style.display = 'block';
+        }
+
+        function mostrarErro(mensagem) {
+            const result = document.getElementById('result');
+            result.innerHTML = `<div class="error">❌ ${mensagem}</div>`;
+            result.style.display = 'block';
+        }
+
+        function copiar(texto) {
+            navigator.clipboard.writeText(texto);
+            alert('Copiado: ' + texto);
+        }
+
+        // Buscar ao pressionar Enter
+        document.getElementById('searchCode').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                buscar();
+            }
+        });
+    </script>
+</body>
+</html>
